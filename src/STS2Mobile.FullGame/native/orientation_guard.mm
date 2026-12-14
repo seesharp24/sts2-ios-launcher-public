@@ -135,6 +135,10 @@ static double gLastLandscapeSideInset = 0;
 static double gLastPortraitTopInset = 0;
 static double gLastPortraitNotchInset = 0;
 
+extern "C" __attribute__((visibility("default"))) int sts2_device_is_tablet(void) {
+	return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;
+}
+
 static BOOL STS2IsPhoneIdiom(void) {
 	return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone;
 }

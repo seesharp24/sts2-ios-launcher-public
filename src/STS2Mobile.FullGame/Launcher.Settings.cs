@@ -18,6 +18,7 @@ public partial class Launcher
     {
         _view.SettingsRequested += () => ShowSettings();
         _view.AppearanceSelected += SetAppearance;
+        _view.UiProfileSelected += profile => UpdateGraphics(s => s with { UiProfile = profile });
         _view.StartInPortraitSelected += startInPortrait => UpdateGraphics(s => SettingsScreen.WithStartInPortrait(s, startInPortrait));
         _view.ScreenFitSelected += fit => UpdateGraphics(s => s with { ScreenFit = fit });
         _view.HapticsToggled += () => UpdateGraphics(s => s with { HapticsEnabled = !s.HapticsEnabled });

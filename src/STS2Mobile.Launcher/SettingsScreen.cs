@@ -17,6 +17,7 @@ public static class SettingsScreen
     public const string AppearanceFooter = "Follows iOS Appearance when set to System. Changes apply right away.";
 
     public static readonly string[] AppearanceOptions = ["System", "Light", "Dark"];
+    public static readonly string[] UiProfileOptions = ["Auto", "Phone", "Desktop"];
     public static readonly string[] OrientationOptions = ["Start in Landscape", "Start in Portrait"];
     public static readonly string[] ScreenFitOptions = ["Safe area", "Full screen"];
     public static readonly string[] PresetOptions = ["Off", "Balanced", "Maximum"];
@@ -36,10 +37,10 @@ public static class SettingsScreen
         $"Lowers frame rate when this {device} gets warm";
 
     public const string DisplayFooter =
-        "You can also switch Portrait Mode, Screen Fit, and Haptics live in-game under Settings > Graphics.";
+        "Game UI changes apply when you next press Play. Auto uses Desktop on iPad and Phone on iPhone.";
 
-    public static string ScreenFitHelp(PhoneGraphicsSettings settings) =>
-        settings.StartInPortrait
+    public static string ScreenFitHelp(PhoneGraphicsSettings settings, bool desktopUi = false) =>
+        !desktopUi && settings.StartInPortrait
             ? "Applies when playing in landscape. Safe area adds black side bars beside the notch or Dynamic Island; Full screen stretches edge-to-edge."
             : settings.ScreenFit == ScreenFit.FullScreen
                 ? "Full screen stretches landscape edge-to-edge across the entire display; HUD edges may sit near the notch or rounded corners."
@@ -90,7 +91,7 @@ public static class SettingsScreen
     };
 
     public static string Summary(LauncherAppearanceMode appearance, PhoneGraphicsSettings settings) =>
-        $"Appearance {LauncherAppearance.Label(appearance)}, {(settings.StartInPortrait ? "Start in Portrait" : "Start in Landscape")}, "
+        $"Appearance {LauncherAppearance.Label(appearance)}, UI {settings.UiProfile}, {(settings.StartInPortrait ? "Start in Portrait" : "Start in Landscape")}, "
         + $"Screen fit {(settings.ScreenFit == ScreenFit.FullScreen ? "Full screen" : "Safe area")}, "
         + $"Haptics {(settings.HapticsEnabled ? "On" : "Off")}, "
         + $"Battery saver {settings.Preset}.";

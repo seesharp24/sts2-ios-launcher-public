@@ -229,7 +229,7 @@ internal sealed class PhoneChoiceConfirm
                 if (GodotObject.InstanceFromId(_selectedSlot) is Control slot && GodotObject.IsInstanceValid(slot) &&
                     slot.IsVisibleInTree() && IsSlotStocked(slot))
                 {
-                    UpdateShopBuyButton(slot);
+                    if (!SafeAreaCanvas.UsesDesktopLayout) UpdateShopBuyButton(slot);
                 }
                 else
                 {
@@ -469,7 +469,7 @@ internal sealed class PhoneChoiceConfirm
     {
         if (screen.GetNodeOrNull<Control>("SkipButton") is not { } skip) return;
         state.Home = new Vector2((skip.OffsetLeft + skip.OffsetRight) / 2f, (skip.OffsetTop + skip.OffsetBottom) / 2f);
-        if (screen.IsNodeReady()) return;
+        if (SafeAreaCanvas.UsesDesktopLayout || screen.IsNodeReady()) return;
         (Vector2 Centre, float Width)? row = SafeAreaCanvas.IsPortrait
             ? PortraitOverlayLayout.ChoiceButtonRow(screen)
             : LandscapeOverlayLayout.ChoiceButtonRow(screen);
@@ -523,7 +523,8 @@ internal sealed class PhoneChoiceConfirm
             Control? skipButton = state.TreasureProceed;
             bool hasSkip = skipButton != null && GodotObject.IsInstanceValid(skipButton) && skipButton.GetType().GetProperty("IsSkip")?.GetValue(skipButton) is true;
             Vector2 proceedSize = hasSkip ? skipButton!.GetGlobalRect().Size : Vector2.Zero;
-            float skipWidth = hasSkip ? proceedSize.X + (ButtonGap + 24f) * scale : 0;
+            bool positionSkip = hasSkip && !SafeAreaCanvas.UsesDesktopLayout;
+            float skipWidth = positionSkip ? proceedSize.X + (ButtonGap + 24f) * scale : 0;
             Vector2 chooseSize = size * scale;
             Vector2 rowSize = new(skipWidth + chooseSize.X, Math.Max(proceedSize.Y, chooseSize.Y));
             Rect2 safe = SafeCanvas(choose);
@@ -531,8 +532,9 @@ internal sealed class PhoneChoiceConfirm
             Rect2 row = new(new Vector2(left, rect.End.Y + 30f * scale), rowSize);
             // Place Skip + Choose below the relics/tips when room allows; otherwise place them beside
             // the relic/tips column so the buttons never hide behind the treasure banner.
-            var tips = VisibleTipRects().OrderBy(r => r.Position.Y).ToList();
-            foreach (Rect2 tip in tips)
+            var tips = VisibleTipRects().ToList();
+            if (hasSkip && !positionSkip) tips.Add(skipButton!.GetGlobalRect());
+            foreach (Rect2 tip in tips.OrderBy(r => r.Position.Y))
             {
                 if (row.Intersects(tip)) row.Position = new Vector2(left, tip.End.Y + 14f * scale);
             }
@@ -572,7 +574,7 @@ internal sealed class PhoneChoiceConfirm
             state.LoweredY = row.Position.Y;
             choose.GlobalPosition = row.Position + new Vector2(skipWidth, (rowSize.Y - chooseSize.Y) / 2f);
             choose.Visible = true;
-            if (hasSkip && PhoneChooseButton.IsEnabled(skipButton!))
+            if (positionSkip && PhoneChooseButton.IsEnabled(skipButton!))
             {
                 skipButton!.GlobalPosition = row.Position + new Vector2(0, (rowSize.Y - proceedSize.Y) / 2f);
                 state.MovedSkip = true;
@@ -591,6 +593,11 @@ internal sealed class PhoneChoiceConfirm
         }
         choose.AnchorLeft = choose.AnchorRight = skip.AnchorLeft;
         choose.AnchorTop = choose.AnchorBottom = skip.AnchorTop;
+        if (SafeAreaCanvas.UsesDesktopLayout)
+        {
+            PlaceDesktopChoose(choose, skip, size, state.Home);
+            return;
+        }
         Vector2 centre = (SafeAreaCanvas.IsPortrait
             ? PortraitOverlayLayout.ChoiceButtonRow(screen)
             : LandscapeOverlayLayout.ChoiceButtonRow(screen))?.Centre ?? state.Home;
@@ -608,6 +615,23 @@ internal sealed class PhoneChoiceConfirm
         float total = size.X + ButtonGap + skipSize.X;
         CentreAt(skip, new Vector2(centre.X - total / 2f + skipSize.X / 2f, centre.Y), skipSize);
         CentreAt(choose, new Vector2(centre.X + total / 2f - size.X / 2f, centre.Y), size);
+    }
+
+    // Keep the game's Skip control where its scene put it. Place the additional touch control beside it.
+    private static void PlaceDesktopChoose(Control choose, Control skip, Vector2 size, Vector2 centre)
+    {
+        if (skip.Visible)
+        {
+            centre.Y = (skip.OffsetTop + skip.OffsetBottom) * 0.5f;
+            Rect2 skipRect = skip.GetGlobalRect();
+            float scale = choose.GetGlobalTransform().Scale.X;
+            float gap = ButtonGap * scale;
+            bool fitsRight = skipRect.End.X + gap + size.X * scale <= SafeCanvas(choose).End.X;
+            centre.X = fitsRight
+                ? skip.OffsetRight + ButtonGap + size.X * 0.5f
+                : skip.OffsetLeft - ButtonGap - size.X * 0.5f;
+        }
+        CentreAt(choose, centre, size);
     }
 
     private static Rect2 SafeCanvas(Control control)
@@ -730,7 +754,7 @@ internal sealed class PhoneChoiceConfirm
                 PhoneTouchStyle.SetOutline(hitbox, PhoneTouchStyle.MakeRectOutline(hitbox.Size, 6f, 4f));
                 _selectedSlot = slotId;
                 PhoneHaptics.Selection();
-                UpdateShopBuyButton(slot);
+                if (!SafeAreaCanvas.UsesDesktopLayout) UpdateShopBuyButton(slot);
             }
         }
         catch (Exception error)

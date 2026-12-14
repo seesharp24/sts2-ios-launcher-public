@@ -28,12 +28,18 @@ public static unsafe class SafeAreaCanvas
     private static readonly delegate* unmanaged<double> TopInsetFunction = (delegate* unmanaged<double>)NativeExports.Find("sts2_screen_top_inset");
     private static readonly delegate* unmanaged<byte*> SafeAreaStateFunction = (delegate* unmanaged<byte*>)NativeExports.Find("sts2_safe_area_state");
     private static volatile bool _portrait;
+    private static volatile bool _desktopLayout;
     private static volatile int _screenFit = (int)ScreenFit.SafeArea;
 
     /// <summary>Whether the game is currently using its portrait canvas rather than its default landscape canvas.</summary>
     public static bool IsPortrait => _portrait;
 
     public static void SetPortrait(bool portrait) => _portrait = portrait;
+
+    /// <summary>Whether the current game launch uses the desktop layout.</summary>
+    public static bool UsesDesktopLayout => _desktopLayout;
+
+    public static void SetDesktopLayout(bool desktop) => _desktopLayout = desktop;
 
     /// <summary>Whether landscape letterboxes inside the safe area or stretches edge-to-edge across the display.</summary>
     public static ScreenFit ScreenFit => (ScreenFit)_screenFit;
@@ -61,7 +67,26 @@ public static unsafe class SafeAreaCanvas
     public static long Layout(int windowWidth, int windowHeight, out int canvasWidth, out int canvasHeight) =>
         _portrait
             ? ChoosePortrait(windowWidth, windowHeight, out canvasWidth, out canvasHeight)
-            : Choose(windowWidth, windowHeight, SideInset(), ScreenFit, out canvasWidth, out canvasHeight);
+            : _desktopLayout
+                ? ChooseDesktop(windowWidth, windowHeight, ScreenFit == ScreenFit.SafeArea ? SideInset() : 0, out canvasWidth, out canvasHeight)
+                : Choose(windowWidth, windowHeight, SideInset(), ScreenFit, out canvasWidth, out canvasHeight);
+
+    /// <summary>Preserves the game's desktop canvas baseline with uniform scaling at the window's aspect ratio.</summary>
+    public static long ChooseDesktop(int windowWidth, int windowHeight, double sideInset, out int canvasWidth, out int canvasHeight)
+    {
+        (canvasWidth, canvasHeight) = (BaseWidth, BaseHeight);
+        if (windowWidth <= 0 || windowHeight <= 0 || !(sideInset > 0 && sideInset < 0.5))
+            return Expand;
+
+        // Keep the playable canvas centered inside both side insets. Use the height or width of the desktop baseline
+        // to maintain the scale of its controls. The window can be taller or wider than the phone's canvas limits.
+        double safeRatio = windowWidth * (1 - 2 * sideInset) / windowHeight;
+        if (safeRatio >= (double)BaseWidth / BaseHeight)
+            canvasWidth = (int)Math.Floor(BaseHeight * safeRatio);
+        else
+            canvasHeight = (int)Math.Ceiling(BaseWidth / safeRatio);
+        return Keep;
+    }
 
     /// <summary><see cref="Choose(int, int, double, out int, out int)"/> applying the chosen landscape <see cref="ScreenFit"/>.</summary>
     public static long Choose(int windowWidth, int windowHeight, double sideInset, ScreenFit fit, out int canvasWidth, out int canvasHeight) =>

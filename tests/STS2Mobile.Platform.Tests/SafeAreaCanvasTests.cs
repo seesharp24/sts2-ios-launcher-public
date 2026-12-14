@@ -3,6 +3,26 @@ namespace STS2Mobile.Platform.Tests;
 public class SafeAreaCanvasTests
 {
     [Theory]
+    [InlineData(2360, 1640)] // iPad Air M3 11-inch
+    [InlineData(2732, 2048)] // iPad Air M3 13-inch
+    [InlineData(1080, 1080)] // A window narrower than the phone profile's 4:3 minimum
+    public void DesktopExpandsTheGameCanvasWithoutLetterboxing(int width, int height)
+    {
+        Assert.Equal(SafeAreaCanvas.Expand, SafeAreaCanvas.ChooseDesktop(width, height, 0, out int w, out int h));
+        Assert.Equal((1680, 1080), (w, h));
+    }
+
+    [Theory]
+    [InlineData(2556, 1179, 0.03)]
+    [InlineData(2360, 1640, 0.05)]
+    public void DesktopUsesUniformScalingInsideTheSideInsets(int width, int height, double inset)
+    {
+        Assert.Equal(SafeAreaCanvas.Keep, SafeAreaCanvas.ChooseDesktop(width, height, inset, out int w, out int h));
+        double safeRatio = width * (1 - 2 * inset) / height;
+        Assert.InRange((double)w / h, safeRatio - 0.002, safeRatio);
+    }
+
+    [Theory]
     // No inset: the game's own automatic aspect ratio, unchanged.
     [InlineData(1920, 1080, SafeAreaCanvas.Expand, 1680, 1080)]
     [InlineData(2532, 1170, SafeAreaCanvas.Expand, 1680, 1080)]

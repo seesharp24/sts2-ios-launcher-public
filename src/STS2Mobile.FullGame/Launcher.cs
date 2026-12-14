@@ -586,7 +586,10 @@ public partial class Launcher : Control
         try
         {
             var graphics = PhoneGraphicsSettings.Load(ProjectSettings.GlobalizePath("user://" + PhoneGraphicsSettings.FileName));
-            await LauncherOrientation.UseGameAsync(GetWindow(), graphics.StartInPortrait, graphics.ScreenFit);
+            bool desktopUi = graphics.UsesDesktopLayout(ScreenOrientation.IsTablet);
+            SafeAreaCanvas.SetDesktopLayout(desktopUi);
+            GD.Print($"Game UI profile: {graphics.UiProfile} ({(desktopUi ? "Desktop" : "Phone")}).");
+            await LauncherOrientation.UseGameAsync(GetWindow(), !desktopUi && graphics.StartInPortrait, graphics.ScreenFit);
             await StartEntryAsync();
         }
         catch when (_entry?.GameCreated != true)

@@ -10,6 +10,11 @@ public static unsafe class ScreenOrientation
     private static readonly delegate* unmanaged<int, void> DeferEdgesFunction = (delegate* unmanaged<int, void>)NativeExports.Find("sts2_defer_edges_set");
     private static readonly delegate* unmanaged<byte*> GesturesFunction = (delegate* unmanaged<byte*>)NativeExports.Find("sts2_gestures_state");
 
+    private static readonly delegate* unmanaged<int> IsTabletFunction =
+        (delegate* unmanaged<int>)NativeExports.Find("sts2_device_is_tablet");
+
+    public static bool IsTablet => IsTabletFunction != null && IsTabletFunction() != 0;
+
     public static void Set(bool landscape)
     {
         if (SetFunction != null) SetFunction(landscape ? 1 : 0);

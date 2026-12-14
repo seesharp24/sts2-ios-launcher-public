@@ -238,7 +238,11 @@ internal sealed class PortraitLayout
     public void SyncLandscapeCanvas()
     {
         if (_tree == null || !GodotObject.IsInstanceValid(_tree.Root) || SafeAreaCanvas.IsPortrait) return;
-        Window root = _tree.Root;
+        SyncLandscapeCanvas(_tree.Root);
+    }
+
+    internal static void SyncLandscapeCanvas(Window root)
+    {
         Vector2I size = DisplayServer.WindowGetSize();
         if (size.X <= size.Y) return;
         long aspect = SafeAreaCanvas.Layout(size.X, size.Y, out int cw, out int ch);

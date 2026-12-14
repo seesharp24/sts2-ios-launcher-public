@@ -55,6 +55,29 @@ public sealed class PhoneGraphicsSettingsTests : IDisposable
         Assert.False(File.Exists(SettingsFile + ".partial"));
     }
 
+    [Theory]
+    [InlineData(GameUiProfile.Auto, false, false)]
+    [InlineData(GameUiProfile.Auto, true, true)]
+    [InlineData(GameUiProfile.Phone, true, false)]
+    [InlineData(GameUiProfile.Desktop, false, true)]
+    public void GameUiProfileRoundTripsAndResolvesForTheDevice(GameUiProfile profile, bool tablet, bool desktop)
+    {
+        var chosen = Defaults.WithPortraitMode(true).WithPortraitDefault(true) with { UiProfile = profile };
+        chosen.Save(SettingsFile);
+        PhoneGraphicsSettings loaded = PhoneGraphicsSettings.Load(SettingsFile);
+        Assert.Equal(chosen, loaded);
+        Assert.Equal(desktop, loaded.UsesDesktopLayout(tablet));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"uiProfile\":\"unknown\"}")]
+    public void MissingOrUnknownUiProfileUsesAuto(string json)
+    {
+        File.WriteAllText(SettingsFile, json);
+        Assert.Equal(GameUiProfile.Auto, PhoneGraphicsSettings.Load(SettingsFile).UiProfile);
+    }
+
     [Fact]
     public void NativeReaderGetsAPlainRenderScale()
     {

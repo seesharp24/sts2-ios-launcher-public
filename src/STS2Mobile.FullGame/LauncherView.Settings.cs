@@ -15,6 +15,7 @@ public sealed partial class LauncherView
 
     public event Action? SettingsRequested;
     public event Action<LauncherAppearanceMode>? AppearanceSelected;
+    public event Action<GameUiProfile>? UiProfileSelected;
     public event Action<bool>? StartInPortraitSelected;
     public event Action<ScreenFit>? ScreenFitSelected;
     public event Action? HapticsToggled;
@@ -45,21 +46,32 @@ public sealed partial class LauncherView
             index => AppearanceSelected?.Invoke(SettingsScreen.AppearanceForIndex(index))));
         _settingsSection.AddChild(appearanceGroup);
 
+        bool desktopUi = graphics.UsesDesktopLayout(ScreenOrientation.IsTablet);
         var displayGroup = LauncherControls.Section(SettingsScreen.DisplaySection, out var displayRows, SettingsScreen.DisplayFooter);
         displayRows.AddChild(MakePickerBlock(
-            title: "Launch orientation",
+            title: "Game UI",
             trailingNote: null,
-            SettingsScreen.OrientationOptions,
-            graphics.StartInPortrait ? 1 : 0,
-            index => StartInPortraitSelected?.Invoke(index == 1)));
+            SettingsScreen.UiProfileOptions,
+            (int)graphics.UiProfile,
+            index => UiProfileSelected?.Invoke((GameUiProfile)index)));
         displayRows.AddChild(LauncherControls.InsetDivider(32));
+        if (!desktopUi)
+        {
+            displayRows.AddChild(MakePickerBlock(
+                title: "Launch orientation",
+                trailingNote: null,
+                SettingsScreen.OrientationOptions,
+                graphics.StartInPortrait ? 1 : 0,
+                index => StartInPortraitSelected?.Invoke(index == 1)));
+            displayRows.AddChild(LauncherControls.InsetDivider(32));
+        }
         displayRows.AddChild(MakePickerBlock(
             title: "Landscape screen fit",
             trailingNote: null,
             SettingsScreen.ScreenFitOptions,
             graphics.ScreenFit == ScreenFit.FullScreen ? 1 : 0,
             index => ScreenFitSelected?.Invoke(SettingsScreen.ScreenFitForIndex(index)),
-            help: SettingsScreen.ScreenFitHelp(graphics)));
+            help: SettingsScreen.ScreenFitHelp(graphics, desktopUi)));
         displayRows.AddChild(LauncherControls.InsetDivider(32));
         displayRows.AddChild(LauncherControls.MakeToggleRow(
             SettingsScreen.HapticsButton,

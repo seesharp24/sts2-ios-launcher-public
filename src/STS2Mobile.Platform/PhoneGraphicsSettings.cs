@@ -18,7 +18,8 @@ public sealed record PhoneGraphicsSettings(
     bool PortraitMode = false,
     bool PortraitDefault = false,
     ScreenFit ScreenFit = ScreenFit.SafeArea,
-    bool HapticsEnabled = true)
+    bool HapticsEnabled = true,
+    GameUiProfile UiProfile = GameUiProfile.Auto)
 {
     public const string FileName = "phone-graphics.json";
     private const int Format = 1;
@@ -32,6 +33,10 @@ public sealed record PhoneGraphicsSettings(
 
     /// <summary>True only when Portrait Mode is on and the player chose to enter portrait at game launch.</summary>
     public bool StartInPortrait => PortraitMode && PortraitDefault;
+
+    /// <summary>Resolves Auto using the native iOS device idiom.</summary>
+    public bool UsesDesktopLayout(bool isTablet) =>
+        UiProfile == GameUiProfile.Desktop || (UiProfile == GameUiProfile.Auto && isTablet);
 
     /// <summary>Turns Portrait Mode on or off; turning it off also clears the launch-in-portrait default.</summary>
     public PhoneGraphicsSettings WithPortraitMode(bool enabled) =>
@@ -126,7 +131,9 @@ public sealed record PhoneGraphicsSettings(
                 portraitMode,
                 portraitMode && Flag(root, "portraitDefault"),
                 screenFit,
-                Flag(root, "hapticsEnabled", defaultValue: true));
+                Flag(root, "hapticsEnabled", defaultValue: true),
+                Enum.TryParse(Text(root, "uiProfile"), ignoreCase: true, out GameUiProfile profile) && Enum.IsDefined(profile)
+                    ? profile : GameUiProfile.Auto);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException)
         {
@@ -153,6 +160,7 @@ public sealed record PhoneGraphicsSettings(
             writer.WriteBoolean("portraitDefault", PortraitMode && PortraitDefault);
             writer.WriteString("screenFit", ScreenFit == ScreenFit.FullScreen ? "fullscreen" : "safearea");
             writer.WriteBoolean("hapticsEnabled", HapticsEnabled);
+            writer.WriteString("uiProfile", UiProfile.ToString().ToLowerInvariant());
             writer.WriteEndObject();
         }
         File.Move(partial, path, overwrite: true);

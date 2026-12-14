@@ -84,7 +84,8 @@ internal sealed class PhoneHoverTips
             bool portrait = SafeAreaCanvas.IsPortrait;
             Rect2 canvas = tree.Root.GetVisibleRect();
             LandscapeSafeBounds landscapeSafe = portrait ? default : LandscapeSafeArea.Measure(tree.Root);
-            List<UiRect> combatIntents = CollectCombatIntentRects();
+            bool desktop = SafeAreaCanvas.UsesDesktopLayout;
+            List<UiRect> combatIntents = desktop ? [] : CollectCombatIntentRects();
             foreach (Node child in container.GetChildren())
             {
                 if (child is not Control set || set.GetType().FullName != TipSetTypeName || set.IsQueuedForDeletion()) continue;
@@ -103,7 +104,7 @@ internal sealed class PhoneHoverTips
                         set.RemoveMeta(TouchHidden);
                         set.Show();
                     }
-                    if (!set.Visible) continue;
+                    if (!set.Visible || desktop) continue;
                     if (portrait) FitSet(set, canvas, PortraitTipScale, combatIntents);
                     else FitSetLandscape(set, canvas, landscapeSafe, combatIntents);
                 }

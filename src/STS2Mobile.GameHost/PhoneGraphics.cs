@@ -107,7 +107,7 @@ public sealed partial class PhoneGraphics : Node
         _cardRewardChoice.OnProcessFrame();
         _rewardTapGuard.OnProcessFrame();
         _choiceConfirm.OnProcessFrame();
-        _relicPaging.OnProcessFrame();
+        if (!SafeAreaCanvas.UsesDesktopLayout) _relicPaging.OnProcessFrame();
         _touchCards.SetHandHiddenBehindRewards(_rewardTapGuard.HasVisibleScreen || _cardRewardChoice.HasVisibleScreen);
     }
 
@@ -133,9 +133,16 @@ public sealed partial class PhoneGraphics : Node
             PhoneHaptics.Enabled = _settings.HapticsEnabled;
             if (_settings != previous) GD.Print("Phone graphics: ", _settings.Describe(_appliedFactor));
             _gameRunning = true;
-            _portraitLayout.Attach(GetTree(), _settings.StartInPortrait);
-            _portraitLayout.SyncLandscapeCanvas();
-            _portraitLayout.ApplyImmediate();
+            if (SafeAreaCanvas.UsesDesktopLayout)
+            {
+                PortraitLayout.SyncLandscapeCanvas(GetTree().Root);
+            }
+            else
+            {
+                _portraitLayout.Attach(GetTree(), _settings.StartInPortrait);
+                _portraitLayout.SyncLandscapeCanvas();
+                _portraitLayout.ApplyImmediate();
+            }
         }
         catch (Exception error)
         {
@@ -168,7 +175,10 @@ public sealed partial class PhoneGraphics : Node
         {
             _focused = true;
             _lastTouch = Now();
-            _portraitLayout.SyncLandscapeCanvas();
+            if (_gameRunning && SafeAreaCanvas.UsesDesktopLayout)
+                PortraitLayout.SyncLandscapeCanvas(GetTree().Root);
+            else
+                _portraitLayout.SyncLandscapeCanvas();
         }
     }
 
@@ -187,10 +197,14 @@ public sealed partial class PhoneGraphics : Node
 
     private void OnNodeAdded(Node node)
     {
-        if (node is Control selection && selection.GetType().BaseType?.Name == "NCardGridSelectionScreen")
-            selection.Connect(Node.SignalName.Ready, Callable.From(() => PhoneSelectionCount.Attach(selection)), (uint)ConnectFlags.OneShot);
-        if (node is Control rewards && rewards.GetType().Name == "NRewardsScreen")
-            rewards.Connect(Node.SignalName.Ready, Callable.From(() => PhoneRewardTapGuard.LabelSkipRewards(rewards)), (uint)ConnectFlags.OneShot);
+        if (!SafeAreaCanvas.UsesDesktopLayout)
+        {
+            if (node is Control selection && selection.GetType().BaseType?.Name == "NCardGridSelectionScreen")
+                selection.Connect(Node.SignalName.Ready, Callable.From(() => PhoneSelectionCount.Attach(selection)), (uint)ConnectFlags.OneShot);
+            if (node is Control rewards && rewards.GetType().Name == "NRewardsScreen")
+                rewards.Connect(Node.SignalName.Ready, Callable.From(() => PhoneRewardTapGuard.LabelSkipRewards(rewards)), (uint)ConnectFlags.OneShot);
+            _relicPaging.OnNodeAdded(node);
+        }
         if (node is Control popup && popup.GetType().FullName == "MegaCrit.Sts2.Core.Nodes.Potions.NPotionPopup")
         {
             _potionPopup = popup;
@@ -200,7 +214,6 @@ public sealed partial class PhoneGraphics : Node
         _cardRewardChoice.OnNodeAdded(node);
         _haptics.OnNodeAdded(node);
         _rewardTapGuard.OnNodeAdded(node);
-        _relicPaging.OnNodeAdded(node);
         if (node is NSettingsScreen screen)
             screen.Connect(Node.SignalName.Ready, Callable.From(() => AddRows(screen)), (uint)ConnectFlags.OneShot);
     }
@@ -233,6 +246,14 @@ public sealed partial class PhoneGraphics : Node
                 foreach (Node child in row.GetChildren())
                     if (child is CanvasItem anchor && child.GetType().Name == "NDropdownPositioner") anchor.Visible = false;
             }
+            // The iOS window is managed by the launcher. Desktop keeps the game's other settings controls.
+            if (SafeAreaCanvas.UsesDesktopLayout)
+            {
+                panel.Call(NSettingsPanel.MethodName.RefreshSize);
+                panel.Call(NSettingsPanel.MethodName.UpdateNavigation);
+                return;
+            }
+
             var template = content.GetNode<Control>("Msaa");
             var divider = content.GetNode<Control>("Line6");
             int index = divider.GetIndex() + 1;

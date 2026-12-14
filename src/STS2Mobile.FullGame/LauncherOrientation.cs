@@ -16,6 +16,7 @@ public static class LauncherOrientation
 
     public static void UsePortrait(Window window)
     {
+        SafeAreaCanvas.SetDesktopLayout(false);
         SafeAreaCanvas.SetPortrait(false);
         ScreenOrientation.SetDeferEdges(false);
         ScreenOrientation.Set(landscape: false);
