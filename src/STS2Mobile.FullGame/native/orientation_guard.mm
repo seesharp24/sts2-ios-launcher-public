@@ -451,7 +451,8 @@ extern "C" __attribute__((visibility("default"))) const char *sts2_safe_area_sta
 // Holding the functions here keeps the linker from removing them: nothing in the app calls them directly, the managed side finds them by name.
 __attribute__((used)) static void *volatile gOrientationExports[] = {
 	(void *)&sts2_orientation_set, (void *)&sts2_defer_edges_set, (void *)&sts2_screen_side_inset,
-	(void *)&sts2_screen_top_inset, (void *)&sts2_gestures_state, (void *)&sts2_safe_area_state};
+	(void *)&sts2_screen_top_inset, (void *)&sts2_gestures_state, (void *)&sts2_safe_area_state,
+	(void *)&sts2_device_is_tablet};
 
 @interface STS2OrientationGuard : NSObject
 @end
