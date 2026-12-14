@@ -65,7 +65,7 @@
   "dotnet_runtime": "9.0.10",
   "workload_set": "10.0.401",
   "python": "3.13.9",
-  "xcode": "27.2",
+  "xcode": "26.6",
   "mono": {
     "runtime_version": "10.0.12",
     "libmonosgen_sha256": "cc56d87e3ac7986d7058fa54e0ca582300eaca459274861dd080914f58a1660f",

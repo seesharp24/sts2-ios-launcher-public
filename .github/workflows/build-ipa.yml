@@ -12,12 +12,11 @@ concurrency:
 
 jobs:
   build:
-    # macOS 27 on Apple silicon. Each xcode-N image holds the Xcode N releases. tools/dependencies.json
-    # names the one this checkout supports, and setup stops if DEVELOPER_DIR selects another.
-    runs-on: xcode-27
+    # Experimental runner fallback. Xcode 26.6 matches workload set 10.0.401.
+    runs-on: macos-26
     timeout-minutes: 90
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       # Match the original v1.5.0 IPA so SideStore can update the existing app.
       BUNDLE_ID: io.github.mikemikerson.sts2mobile
       STS2_APP_VERSION: "1.5.0"
@@ -48,7 +47,9 @@ jobs:
         if: runner.environment == 'github-hosted'
         run: |
           df -h .
-          sudo rm -rf /Applications/Xcode_27.app /Applications/Xcode_27.2_Release_Candidate.app
+          sudo rm -rf /Applications/Xcode_26.0.1.app /Applications/Xcode_26.1.1.app \
+            /Applications/Xcode_26.2.app /Applications/Xcode_26.3.app \
+            /Applications/Xcode_26.4.1.app /Applications/Xcode_26.5.app
           rm -rf "$ANDROID_HOME"
           df -h .
 
