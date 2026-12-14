@@ -35,6 +35,12 @@ The stock launcher uses the same UI passes on iPad and iPhone. [LauncherTheme.De
 3. In that repository, open **Actions → Build iPad UI IPA → Run workflow**. Choose the branch containing the change. The workflow selects Xcode 27.2 on the Apple silicon `xcode-27` runner, runs upstream preparation and tests, builds unsigned, and checks the IPA for game files, the expected bundle ID, native iPad support and the absence of an embedded provisioning profile. [GitHub's runner inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
 4. Download the **STS2Mobile-1.5.0-iPad-unsigned-ipa** artifact and unzip it. Save the inner `FullGame.ipa` into Files on your iPad. The workflow takes no Apple or Steam credentials, pairing files, certificates or game files.
 
+## Build with Codemagic if GitHub cannot assign a runner
+
+On a personal Codemagic account, use **Add application → HTTPS/SSH**, enter `https://github.com/seesharp24/sts2-ios-launcher-public.git`, and select **Public repository**. This uses the public clone URL. In the app's configuration, select the `ipad-desktop-v1.5.0` branch and the YAML workflow **Build iPad unsigned IPA**. Start the build manually and download `FullGame.ipa` from the build artifacts. The workflow uses Apple's Xcode 27.2 on a Mac mini M2 and requires no signing or store integration. [Add a public repository through HTTPS](https://docs.codemagic.io/getting-started/adding-apps/#connecting-repository-via-httphttps)
+
+Codemagic currently lists 500 free M2 minutes per month on individual accounts and $0.095 per additional M2 minute if billing is enabled. The workflow caps a run at 60 minutes. [Codemagic pricing](https://docs.codemagic.io/billing/pricing/)
+
 ## Install on the iPad and roll back
 
 1. While the stock launcher is still installed, open **Tools → Save backups → Export saves**. Save the ZIP to Files outside the launcher and keep a copy of the [stock v1.5.0 IPA](https://github.com/MikeMikerson/sts2-ios-launcher-public/releases/tag/v1.5.0). Record the current profile, Steam branch and run checkpoint.

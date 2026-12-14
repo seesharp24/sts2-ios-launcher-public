@@ -1,0 +1,44 @@
+workflows:
+  ipad-unsigned-ipa:
+    name: Build iPad unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "27.2"
+      vars:
+        DEVELOPER_DIR: /Applications/Xcode-27.2.app/Contents/Developer
+        BUNDLE_ID: io.github.mikemikerson.sts2mobile
+        STS2_APP_VERSION: "1.5.0"
+    scripts:
+      - name: Prepare the toolchain and host export
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          mkdir -p .local
+          printf '{\n  "bundle": "%s",\n  "team": ""\n}\n' "$BUNDLE_ID" > .local/signing.json
+          ./setup.sh --prepare-only
+      - name: Run upstream tests
+        script: scripts/test.sh
+      - name: Build and verify the unsigned IPA
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          # The stock v1.5.0 release is build 8.
+          export STS2_APP_BUILD="$((BUILD_NUMBER + 8))"
+          scripts/build-mono.sh --unsigned
+          tools/python/bin/python3 tools/scan_no_game_files.py analysis/full-game-mono/FullGame.ipa
+          tools/python/bin/python3 - <<'PYCODE'
+          import os
+          import plistlib
+          from zipfile import ZipFile
+
+          with ZipFile("analysis/full-game-mono/FullGame.ipa") as ipa:
+              manifest = plistlib.loads(ipa.read("Payload/FullGame.app/Info.plist"))
+              assert manifest["CFBundleIdentifier"] == os.environ["BUNDLE_ID"]
+              assert manifest["CFBundleShortVersionString"] == os.environ["STS2_APP_VERSION"]
+              assert manifest["CFBundleVersion"] == os.environ["STS2_APP_BUILD"]
+              assert 2 in manifest["UIDeviceFamily"], "Native iPad support is missing"
+              assert not any(name.endswith("/embedded.mobileprovision") for name in ipa.namelist())
+          PYCODE
+    artifacts:
+      - analysis/full-game-mono/FullGame.ipa
